@@ -5,6 +5,7 @@
   "description": "A small job board for an insiderOne work sample. Node 20, no packages.",
   "type": "module",
   "scripts": {
+    "dev" :"node --watch server.js",
     "start": "node server.js",
     "test": "node --test"
   },

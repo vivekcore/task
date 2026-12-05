@@ -1,8 +1,9 @@
 // A small job board: a JSON API and one page. Run with `npm start`.
-import { createServer } from "node:http";
+import { createServer, get } from "node:http";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { loadJobs, searchJobs } from "./lib/jobs.js";
+import { loadJobs, saveJob, searchJobs, getbody, loadSavedJobs, deleteSavedJob } from "./lib/jobs.js";
+
 
 const PORT = Number(process.env.PORT ?? 3000);
 
@@ -18,6 +19,22 @@ export function createApp() {
       if (req.method === "GET" && url.pathname === "/api/jobs") {
         const jobs = await loadJobs();
         return sendJson(res, 200, searchJobs(jobs, url.searchParams.get("q")));
+      }
+      if (req.method === "POST" &&  url.pathname === "/api/saved") {
+        const body = await getbody(req);
+        const id = body.jobId ?? body.id;
+        const jobs = await loadJobs();
+        const saved = await saveJob(jobs,id);
+        return sendJson(res, saved.status, saved.message ? { message: saved.message } : saved.file);
+      }
+      if (req.method === "GET" && url.pathname === "/api/saved") {
+        const savedJobs = await loadSavedJobs();
+        return sendJson(res,200, savedJobs);
+      }
+      if (req.method === "DELETE" && url.pathname.startsWith("/api/saved/") ) {
+        const id = url.pathname.split("/").pop();
+        const deleted = await deleteSavedJob(id)
+        return sendJson(res, deleted.status ?? 200, deleted.message ? { message: deleted.message } : deleted);
       }
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/app.js")) {
         const file = url.pathname === "/" ? "index.html" : "app.js";
